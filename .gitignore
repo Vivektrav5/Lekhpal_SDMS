@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+instance/
+*.sqlite3
+.env
+*.log
+*.zip
+.DS_Store

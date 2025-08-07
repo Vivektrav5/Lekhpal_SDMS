@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <style>
+        .search-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+        .search-filters input,
+        .search-filters select {
+            min-width: 180px;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>LekhaPath Admin Dashboard</h2>
+        <button class="btn btn-outline-secondary" onclick="toggleTheme()">🌗 Toggle Theme</button>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row text-white mb-4">
+        <div class="col-md-3"><div class="card bg-primary"><div class="card-body"><h5>Total Files</h5><h3>{{ total_files }}</h3></div></div></div>
+        <div class="col-md-3"><div class="card bg-success"><div class="card-body"><h5>Total Users</h5><h3>{{ total_users }}</h3></div></div></div>
+        <div class="col-md-3"><div class="card bg-info"><div class="card-body"><h5>Total Feedback</h5><h3>{{ total_feedbacks }}</h3></div></div></div>
+        <div class="col-md-3"><div class="card bg-danger"><div class="card-body"><h5>Pending Tickets</h5><h3>{{ pending_tickets }}</h3></div></div></div>
+    </div>
+
+    <!-- Storage Info -->
+    <div class="card mb-4">
+        <div class="card-header">Storage Usage</div>
+        <div class="card-body">
+            <h5 class="card-title">{{ storage_used }} MB / {{ storage_remaining }} MB</h5>
+            <div class="progress">
+                <div class="progress-bar" role="progressbar" style="width: {{ storage_percent }}%;" aria-valuenow="{{ storage_percent }}" aria-valuemin="0" aria-valuemax="100">
+                    {{ storage_percent }}%
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row mb-4">
+        <div class="col-md-4"><canvas id="categoryChart"></canvas></div>
+        <div class="col-md-4"><canvas id="fileTypeChart"></canvas></div>
+        <div class="col-md-4"><canvas id="statusPieChart"></canvas></div>
+    </div>
+
+    <!-- SLA Chart -->
+    <div class="row mb-4">
+        <div class="col-md-6 mx-auto"><canvas id="slaChart"></canvas></div>
+    </div>
+
+    <!-- Recent Uploads -->
+    <div class="card mb-4">
+        <div class="card-header">Recent Uploads</div>
+        <div class="card-body table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead><tr><th>Filename</th><th>Uploaded At</th><th>Uploader</th></tr></thead>
+                <tbody>
+                    {% for file in recent_uploads %}
+                    <tr>
+                        <td>{{ file.filename }}</td>
+                        <td>{{ file.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>{{ file.user.email if file.user else 'N/A' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Feedback Filters -->
+    <div class="search-filters">
+        <input type="text" id="searchUser" placeholder="Search by user" class="form-control">
+        <select id="searchStatus" class="form-control">
+            <option value="">Filter by status</option>
+            <option>Pending</option>
+            <option>Resolved</option>
+            <option>Closed</option>
+        </select>
+        <input type="date" id="startDate" class="form-control">
+        <input type="date" id="endDate" class="form-control">
+        <button class="btn btn-outline-primary" onclick="filterFeedback()">Filter</button>
+        <button class="btn btn-outline-secondary" onclick="resetFilters()">Reset</button>
+        <button class="btn btn-sm btn-outline-success ml-auto" onclick="exportToExcel()">Export to Excel</button>
+    </div>
+
+    <!-- Feedback Table -->
+    <div class="card">
+        <div class="card-header"><strong>Feedback & Tickets</strong></div>
+        <div class="card-body table-responsive">
+            <table class="table table-bordered" id="feedbackTable">
+                <thead>
+                    <tr>
+                        <th>Ticket ID</th>
+                        <th>Subject</th>
+                        <th>Status</th>
+                        <th>Submitted By</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fb in feedbacks %}
+                    <tr>
+                        <td>{{ fb.ticket_id }}</td>
+                        <td>{{ fb.subject }}</td>
+                        <td>{{ fb.status }}</td>
+                        <td>{{ fb.submitted_by }}</td>
+                        <td>{{ fb.date }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- JS -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+<script>
+    // Category Chart
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'bar',
+        data: {
+            labels: {{ category_labels | tojson }},
+            datasets: [{
+                label: 'Documents',
+                data: {{ category_counts | tojson }},
+                backgroundColor: ['#007bff', '#28a745', '#ffc107', '#dc3545']
+            }]
+        }
+    });
+
+    // File Type Chart
+    new Chart(document.getElementById('fileTypeChart'), {
+        type: 'pie',
+        data: {
+            labels: {{ filetype_labels | tojson }},
+            datasets: [{
+                data: {{ filetype_counts | tojson }},
+                backgroundColor: ['#17a2b8', '#6f42c1', '#e83e8c', '#fd7e14', '#20c997']
+            }]
+        }
+    });
+
+    // Feedback Status Pie Chart
+    const feedbacks = {{ feedbacks | tojson }};
+    const statusMap = {};
+    feedbacks.forEach(f => {
+        statusMap[f.status] = (statusMap[f.status] || 0) + 1;
+    });
+    new Chart(document.getElementById('statusPieChart'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(statusMap),
+            datasets: [{
+                data: Object.values(statusMap),
+                backgroundColor: ['#28a745', '#ffc107', '#dc3545', '#6c757d']
+            }]
+        }
+    });
+
+    // SLA Donut Chart (static - replace with dynamic if needed)
+    new Chart(document.getElementById('slaChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Resolved', 'Pending', 'Breached SLA'],
+            datasets: [{
+                data: [20, 8, 2],
+                backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+            }]
+        }
+    });
+
+    // Export Feedback to Excel
+    function exportToExcel() {
+        const table = document.getElementById("feedbackTable");
+        const wb = XLSX.utils.table_to_book(table, { sheet: "Feedback Logs" });
+        XLSX.writeFile(wb, "feedback_logs.xlsx");
+    }
+
+    // Filter Feedback
+    function filterFeedback() {
+        const user = document.getElementById('searchUser').value.toLowerCase();
+        const status = document.getElementById('searchStatus').value;
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const rows = document.querySelectorAll('#feedbackTable tbody tr');
+
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            const email = cells[3].innerText.toLowerCase();
+            const rowStatus = cells[2].innerText;
+            const date = cells[4].innerText;
+
+            const matchesUser = !user || email.includes(user);
+            const matchesStatus = !status || rowStatus === status;
+            const matchesDate = (!startDate || date >= startDate) && (!endDate || date <= endDate);
+
+            row.style.display = (matchesUser && matchesStatus && matchesDate) ? '' : 'none';
+        });
+    }
+
+    function resetFilters() {
+        document.getElementById('searchUser').value = '';
+        document.getElementById('searchStatus').value = '';
+        document.getElementById('startDate').value = '';
+        document.getElementById('endDate').value = '';
+        filterFeedback();
+    }
+</script>
+{% endblock %}

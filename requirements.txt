@@ -1,0 +1,23 @@
+# === Core Flask Framework ===
+Flask==2.3.3
+Flask-Login==0.6.3
+Flask-SQLAlchemy==3.1.1
+Flask-WTF==1.2.1
+Flask-Mail==0.9.1
+python-dotenv==1.0.1
+Werkzeug==2.3.7
+
+# === OCR and Document Processing ===
+pytesseract==0.3.10
+pdfplumber==0.10.3
+Pillow==10.3.0
+
+# === Excel and Data Export ===
+openpyxl==3.1.2
+pandas==2.2.2
+
+# === Optional: Slack / MS Teams Notification ===
+requests==2.31.0
+
+# === Extra for better JSON/date/time handling if needed ===
+python-dateutil==2.9.0

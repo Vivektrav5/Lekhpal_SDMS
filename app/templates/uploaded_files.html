@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>📁 Uploaded Files</h2>
+    <div class="table-responsive mt-3">
+        <table class="table table-bordered table-striped">
+            <thead class="thead-dark">
+                <tr>
+                    <th>Filename</th>
+                    <th>Uploaded By</th>
+                    <th>Type</th>
+                    <th>Size (MB)</th>
+                    <th>Date</th>
+                    <th>Download</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for file in uploads %}
+                <tr>
+                    <td>{{ file.filename }}</td>
+                    <td>{{ file.uploaded_by }}</td>
+                    <td>{{ file.filetype }}</td>
+                    <td>{{ (file.filesize / (1024 * 1024)) | round(2) }}</td>
+                    <td>{{ file.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td><a href="{{ url_for('static', filename='uploaded_files/' ~ file.filename) }}" download>Download</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

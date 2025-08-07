@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="d-inline">Audit Logs / Feedback Submissions</h2>
+
+    <!-- ✅ Export to Excel Button -->
+    <a href="{{ url_for('feedback.export_feedback_excel') }}" class="btn btn-success float-right mb-2">
+        <i class="fas fa-file-excel"></i> Export to Excel
+    </a>
+
+    <!-- ✅ Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show mt-3" role="alert">
+                {{ message }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <!-- ✅ Feedback Table -->
+    <table class="table table-bordered mt-4">
+        <thead class="thead-dark">
+            <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Subject</th>
+                <th>Message</th>
+                <th>Manager Email</th>
+                <th>Status</th>
+                <th>Submitted At</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for fb in feedbacks %}
+            <tr>
+                <td>{{ fb.id }}</td>
+                <td>{{ fb.user.email if fb.user else 'N/A' }}</td>
+                <td>{{ fb.subject }}</td>
+                <td>{{ fb.message }}</td>
+                <td>{{ fb.manager_email or '—' }}</td>
+                <td>
+                    <form method="post" style="display:inline-block;">
+                        <input type="hidden" name="feedback_id" value="{{ fb.id }}">
+                        <select name="new_status" class="form-control form-control-sm" onchange="this.form.submit()">
+                            <option disabled selected>{{ fb.status }}</option>
+                            {% for status in ['Pending', 'In Progress', 'Resolved'] %}
+                                {% if status != fb.status %}
+                                    <option value="{{ status }}">{{ status }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </form>
+                </td>
+                <td>{{ fb.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

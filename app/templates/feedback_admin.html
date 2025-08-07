@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Admin Feedback Panel{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Feedback Admin Panel</h2>
+
+    {% if feedbacks %}
+        <table class="table table-bordered mt-3">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>User Email</th>
+                    <th>Message</th>
+                    <th>Status</th>
+                    <th>Submitted At</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fb in feedbacks %}
+                <tr>
+                    <td>{{ fb.id }}</td>
+                    <td>{{ fb.user_email }}</td>
+                    <td>{{ fb.message }}</td>
+                    <td>
+                        {% if fb.status == "Resolved" %}
+                            <span class="badge bg-success">{{ fb.status }}</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">{{ fb.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ fb.submitted_at.strftime('%d-%b-%Y %I:%M %p') }}</td>
+                    <td>
+                        {% if fb.status != 'Resolved' %}
+                        <a href="{{ url_for('feedback.resolve_feedback', feedback_id=fb.id) }}" class="btn btn-sm btn-success">Resolve</a>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No feedback entries found.</p>
+    {% endif %}
+</div>
+{% endblock %}
